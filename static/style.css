@@ -1,7 +1,7 @@
 /* Students already know CSS — this is theirs to change and expand. */
 body {
   font-family: system-ui, sans-serif;
-  max-width: 600px;
+  max-width: 1000px;
   margin: 40px auto;
   padding: 0 16px;
   background: #f7f7fb;
@@ -10,6 +10,16 @@ body {
 
 h1 { color: #4a3fb5; }
 
+.columns {
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+}
+
+main { flex: 2; min-width: 0; }
+aside { flex: 1; min-width: 260px; }
+section { margin-bottom: 28px; }
+
 form {
   display: flex;
   gap: 8px;
@@ -17,11 +27,31 @@ form {
   margin-bottom: 24px;
 }
 
-input {
+input, select {
   flex: 1;
   padding: 8px;
   border: 1px solid #ccc;
   border-radius: 6px;
+  background: white;
+}
+
+.stacked-form {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.stacked-form select, .stacked-form input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+details { margin: 4px 0; }
+summary { cursor: pointer; }
+details label { display: block; margin-top: 8px; }
+
+button:disabled {
+  background: #999;
+  cursor: not-allowed;
 }
 
 button {
@@ -43,4 +73,39 @@ li {
   margin-bottom: 8px;
   border-radius: 6px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+li time {
+  display: block;
+  margin-top: 4px;
+  color: #666;
+  font-size: 0.9em;
+}
+
+.calendar {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 4px;
+  text-align: center;
+}
+
+.calendar th { font-size: 0.8em; }
+.calendar td {
+  height: 38px;
+  background: white;
+  border-radius: 5px;
+  vertical-align: middle;
+}
+
+.calendar small {
+  display: block;
+  color: #555;
+}
+
+.legend { font-size: 0.8em; color: #555; }
+
+@media (max-width: 650px) {
+  body { margin-top: 24px; }
+  .columns { flex-direction: column; }
+  main, aside { width: 100%; }
 }

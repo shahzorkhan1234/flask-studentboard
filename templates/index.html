@@ -3,27 +3,82 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Class Guestbook</title>
+  <title>Student Check-in Board</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <h1>📖 Sign Our Class Guestbook</h1>
+  <h1>Student Daily Check-in Board</h1>
 
-  <!-- This form sends data to the /sign route in app.py -->
-  <form action="/sign" method="POST">
-    <input type="text" name="name" placeholder="Your name" required>
-    <input type="text" name="message" placeholder="Say something!">
-    <button type="submit">Sign</button>
-  </form>
+  <div class="columns">
+    <main>
+      <section>
+        <h2>Check in</h2>
+        <form action="/checkin" method="POST" class="stacked-form">
+          <select name="student_id" required>
+            <option value="" disabled selected>Select a student</option>
+            {% for student in students %}
+              <option value="{{ student.id }}">{{ student.name }}</option>
+            {% endfor %}
+          </select>
+          <input type="text" name="message" placeholder="Message (optional)">
+          <details>
+            <summary>Cheat mode: choose a past date</summary>
+            <label for="checkin_date">File this check-in for:</label>
+            <input id="checkin_date" type="date" name="checkin_date" max="{{ today }}">
+          </details>
+          <button type="submit" {% if not students %}disabled{% endif %}>Check in</button>
+        </form>
+      </section>
 
-  <h2>Signatures</h2>
-  <ul>
-    <!-- This loop runs once for each row from the database -->
-    {% for s in signatures %}
-      <li><strong>{{ s.name }}</strong>: {{ s.message }}</li>
-    {% else %}
-      <li>No signatures yet. Be the first!</li>
-    {% endfor %}
-  </ul>
+      <section>
+        <h2>Add a student</h2>
+        <form action="/add_student" method="POST">
+          <input type="text" name="name" placeholder="Student name" required>
+          <button type="submit">Add student</button>
+        </form>
+        <form action="/addsample" method="POST">
+          <button type="submit">Add sample data</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Recent check-ins</h2>
+        <ul>
+          {% for checkin in checkins %}
+            <li>
+              <strong>{{ checkin.name }}</strong>: {{ checkin.message }}
+              <time>{{ checkin.created_at }}</time>
+            </li>
+          {% else %}
+            <li>No check-ins yet.</li>
+          {% endfor %}
+        </ul>
+      </section>
+    </main>
+
+    <aside>
+      <h2>{{ month_name }}</h2>
+      <table class="calendar">
+        <thead>
+          <tr>
+            <th>Sun</th><th>Mon</th><th>Tue</th><th>Wed</th>
+            <th>Thu</th><th>Fri</th><th>Sat</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for week in weeks %}
+            <tr>
+              {% for day in week %}
+                <td style="{% if day and day.color %}background-color: {{ day.color }};{% endif %}">
+                  {% if day %}{{ day.number }}<small>{{ day.count }}</small>{% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="legend">No check-ins · Some students · All students</p>
+    </aside>
+  </div>
 </body>
 </html>

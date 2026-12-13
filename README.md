@@ -1,4 +1,4 @@
-# Class Guestbook 📖
+# Student Daily Check-in Board
 
 A tiny website with a **Python backend**, an **HTML/CSS front end**, and a
 **real database**. Anyone who signs it is saved for everyone to see — because
@@ -40,8 +40,9 @@ Then open the link it prints (usually http://127.0.0.1:5000).
 
 ## How the pieces talk to each other
 
-1. You open `/` → `app.py` reads the database → fills in `index.html` → browser shows it.
-2. You submit the form → browser sends data to `/sign` → `app.py` saves it → page reloads.
+1. You open `/` → `app.py` reads students and recent check-ins → fills in `index.html` → browser shows it.
+2. You add a student or check in → the matching route saves it → page reloads.
+3. Use **Add sample data** to add the two example students and randomized check-ins for the last seven days.
 
 ## Deploy it live (Render)
 
@@ -56,7 +57,7 @@ Then open the link it prints (usually http://127.0.0.1:5000).
 9. Deploy. You get a public URL to share.
 
 At this point the site works, but it's still using the throwaway local
-file — restart it and the signatures vanish. Fix that with Turso below.
+file — restart it and the check-ins vanish. Fix that with Turso below.
 
 ## Give it a permanent memory with Turso
 
@@ -97,10 +98,10 @@ its own. No code change needed.
 
 ### 4. Prove it remembers
 
-1. Open your live site and sign the guestbook.
+1. Open your live site and add a student check-in.
 2. On Render, click **Manual Deploy → Deploy latest commit** (this
    restarts the app — what used to erase everything).
-3. Reload the site. **Your signature is still there.** 🎉
+3. Reload the site. **Your check-in is still there.** 🎉
 
 ### Practicing against Turso from your own computer (optional)
 
@@ -117,10 +118,10 @@ python app.py
 
 ## Expand it with GitHub Copilot — try these prompts
 
-- "Add a delete button next to each signature"
-- "Add a column to store the date and time each person signed"
-- "Only show the 10 most recent signatures"
-- "Add a text box to search signatures by name"
-- "Give each signature a random background color"
+- "Add a delete button next to each check-in"
+- "Add a column to store the time each person checked in"
+- "Only show the 10 most recent check-ins"
+- "Add a text box to search check-ins by student name"
+- "Give each check-in a random background color"
 
 Change one thing, run it, see what happens. That's the whole game.
