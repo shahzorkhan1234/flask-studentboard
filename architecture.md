@@ -1,6 +1,6 @@
-# How Websites Work
+# How This Website Works
 
-A beginner architecture lesson for our class guestbook.
+A beginner architecture lesson for our student check-in board.
 
 ## 1. Start with a Static Website
 
@@ -45,7 +45,7 @@ we need **storage**.
 
 Examples of information a website might store:
 
-- A guestbook name and message
+- A student's daily check-in
 - A student's score
 - A shopping cart
 - A login account
@@ -63,30 +63,30 @@ flowchart LR
     P --> U
 ```
 
-For our guestbook, the important difference is:
+For our check-in board, the important difference is:
 
 - Static page: everyone sees a page written in advance.
-- Dynamic page: the server reads saved signatures and builds the page when it is requested.
+- Dynamic page: the server reads students and check-ins, then builds the page when it is requested.
 
-### What happens when someone signs?
+### What happens when someone checks in?
 
 ```mermaid
 sequenceDiagram
     participant Browser
     participant Server
     participant Database
-    Browser->>Server: Send name and message
-    Server->>Database: Save the new signature
+    Browser->>Server: Send student ID and message
+    Server->>Database: Save check-in and date
     Database-->>Server: Saved successfully
-    Server-->>Browser: Send the guestbook page
-    Browser->>Browser: Display the new signature
+    Server-->>Browser: Redirect to the board
+    Browser->>Browser: Display the new check-in
 ```
 
 ## 3. Why Does Storage Need Server-Side Hosting?
 
-The browser is on the visitor's device. If the browser saved the guestbook only
-there, each visitor would have a different guestbook. One student's signature
-would not be visible to anyone else.
+The browser is on the visitor's device. If the browser saved check-ins only
+there, each visitor would see different data. One student's check-in would not
+be visible to anyone else.
 
 The **server** is a computer connected to the internet that runs the website's
 code. Because the server is shared, it can use one shared database for all
@@ -108,40 +108,58 @@ and can safely control access to stored information.
 
 - **Python** is the programming language.
 - **Flask** is a Python web framework. It connects web addresses to Python functions.
-- **SQLite** is a small database stored in a file.
+- **SQLite** is a small database stored in a file, used when running locally.
+- **TursoDB** is the hosted database used when the Turso environment settings are present.
 - **Gunicorn** runs the Flask application on Render.
 - **Render** hosts the running server so people can visit it online.
 
-Our database is a file named `guestbook.db`. Python uses SQL commands to create
-the table, read signatures, and save new signatures.
+The app uses the same plain SQL either way, through the `run(sql, params)`
+helper in `app.py`. It creates and reads the `students` and `checkins` tables,
+and joins them to show each student's name with their check-in.
 
 ```mermaid
 flowchart LR
     R[Visitor browser] -->|HTTP request| F[Flask app in Python]
-    F -->|SQL query| Q[(SQLite guestbook.db)]
-    Q -->|Rows of signatures| F
+    F -->|run SQL| D{Database choice}
+    D -->|No Turso URL| Q[(Local SQLite file)]
+    D -->|Turso URL set| T[(TursoDB over HTTP)]
+    Q -->|Rows| F
+    T -->|Rows| F
     F -->|HTML response| R
 ```
 
+### How the Turso auth token is stored
+
+The app reads `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` from environment
+variables in `config.py`. When using Turso, the app passes both values to the
+Turso HTTP client. The token is not stored in the database, source code, or
+browser page.
+
+- On Render, set both values in the web service's **Environment** settings.
+- Locally, set them in the terminal session before starting the app.
+- Never commit the token to Git or paste it into a public page or repository.
+
+The database URL switches the app to Turso mode. With no URL set, the app uses
+the local SQLite file instead.
+
 ### Important hosting note
 
-SQLite is excellent for learning and for a small single-server project. On Render,
-the normal application filesystem is temporary. To keep `guestbook.db` after a
-redeploy, the service needs a Render **Persistent Disk** mounted at the database
-location. A larger application may use a hosted database such as PostgreSQL
-instead.
+The normal application filesystem on Render is temporary. A local SQLite file
+can be used for practice, but it does not persist across redeploys unless the
+service has a Render **Persistent Disk**. When the app uses TursoDB, the data
+lives in the hosted database instead.
 
 ## 4. Server-Side HTML Rendering
 
-Our browser does not receive a finished list of signatures in advance. Flask reads
+Our browser does not receive a finished list of check-ins in advance. Flask reads
 the database first, then sends the data to a template.
 
 The template is `templates/index.html`. It contains normal HTML plus Jinja template
 instructions such as this loop:
 
 ```html
-{% for s in signatures %}
-  <li><strong>{{ s.name }}</strong>: {{ s.message }}</li>
+{% for checkin in checkins %}
+  <li><strong>{{ checkin.name }}</strong>: {{ checkin.message }}</li>
 {% endfor %}
 ```
 
@@ -152,15 +170,17 @@ The browser receives ordinary HTML and CSS; it does not need to know Python or S
 sequenceDiagram
     participant Browser
     participant Flask as Flask and Python
-    participant SQLite as SQLite database
+    participant DB as Selected database
     participant Jinja as Jinja HTML template
     Browser->>Flask: GET /
-    Flask->>SQLite: SELECT signatures
-    SQLite-->>Flask: Names and messages
-    Flask->>Jinja: Fill index.html with signatures
+    Flask->>DB: SELECT students and recent check-ins
+    DB-->>Flask: Student names, messages, and dates
+    Flask->>DB: Count check-ins by date
+    DB-->>Flask: Daily counts
+    Flask->>Jinja: Fill index.html with board and calendar
     Jinja-->>Flask: Finished HTML
     Flask-->>Browser: HTML and CSS
-    Browser->>Browser: Display guestbook
+    Browser->>Browser: Display check-in board
 ```
 
 ## 5. How This Website Runs on Render
@@ -180,7 +200,9 @@ flowchart TD
     G[GitHub repository] -->|Render downloads code| R[Render service]
     R -->|runs| Gun[Gunicorn]
     Gun -->|imports| Py[app.py Flask application]
-    Py --> DB[(SQLite guestbook.db)]
+    Py --> Choice{config.py switch}
+    Choice -->|Local| SQLite[(SQLite file)]
+    Choice -->|Turso settings| Turso[(TursoDB over HTTP)]
     Visitor[Visitor browser] -->|HTTPS request| R
     R -->|routes request| Py
     Py -->|HTML response| Visitor
@@ -192,14 +214,15 @@ flowchart TD
 2. Render sends the request to Gunicorn.
 3. Gunicorn passes it to the Flask application in `app.py`.
 4. Flask receives the `/` route request.
-5. Python asks SQLite for all signatures using SQL.
+5. Python uses `run(sql, params)` to read from the selected database.
 6. Flask gives the results to the Jinja template.
-7. Jinja produces HTML containing the signatures.
+7. Jinja produces HTML containing check-ins and the calendar.
 8. Flask sends the HTML to the browser.
 9. The browser applies `static/style.css` and displays the page.
 
-When the visitor submits the form, the browser sends a `POST` request to `/sign`.
-Python reads the form, runs an SQL `INSERT`, and redirects the browser back to `/`.
+When someone adds a student or checks in, the browser sends a `POST` request to
+`/add_student` or `/checkin`. Python reads the form, runs an SQL `INSERT`, and
+redirects the browser back to the board.
 
 ## 6. A Simple Learning Path
 
@@ -217,8 +240,8 @@ Then learn the web framework used by this project:
 
 ### Learn SQL basics
 
-Practice the ideas used by the guestbook: tables, rows, `SELECT`, `INSERT`, and
-`WHERE`.
+Practice the ideas used by the check-in board: tables, rows, `SELECT`, `INSERT`,
+`JOIN`, and `WHERE`.
 
 - [W3Schools SQL Tutorial](https://www.w3schools.com/sql/)
 - [SQLBolt interactive lessons](https://sqlbolt.com/)
