@@ -22,12 +22,12 @@ app = Flask(__name__)
 # Local file path (used only when the switch is OFF / no Turso secrets).
 LOCAL_DB = Path(__file__).resolve().parent / config.LOCAL_DB_FILE
 
-# When using Turso, we make one client and reuse it.
+# When using Turso, connect over HTTP.
 _turso = None
 if config.USE_TURSO:
-    import libsql_client
-    _turso = libsql_client.create_client_sync(
-        url=config.TURSO_DATABASE_URL,
+    import turso_serverless
+    _turso = turso_serverless.connect(
+        config.TURSO_DATABASE_URL,
         auth_token=config.TURSO_AUTH_TOKEN,
     )
 
@@ -40,9 +40,13 @@ def run(sql, params=()):
     databases.
     """
     if config.USE_TURSO:
-        result = _turso.execute(sql, list(params))
-        # Turn Turso rows into dictionaries so row["name"] works.
-        return [dict(zip(result.columns, row)) for row in result.rows]
+        cursor = _turso.execute(sql, params)
+        rows = []
+        if cursor.description:
+            columns = [column[0] for column in cursor.description]
+            rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+        _turso.commit()
+        return rows
     else:
         conn = sqlite3.connect(LOCAL_DB)
         conn.row_factory = sqlite3.Row  # lets us use column names
