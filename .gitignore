@@ -1,0 +1,6 @@
+local.db
+guestbook.db
+*.db
+__pycache__/
+*.pyc
+venv/
